@@ -3511,6 +3511,12 @@ const Net = {
     const D = await import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-database.js`);
     const app = A.initializeApp({ apiKey: cfg.apiKey, authDomain: cfg.authDomain, databaseURL: cfg.databaseURL, projectId: cfg.projectId, appId: cfg.appId });
     this.D = D; this.db = D.getDatabase(app);
+    // 익명 로그인: 계정 없이 들어오지만, 보안 규칙이 '로그인한 사용자 + 핀번호를 아는 사람'만 방을 읽게 막아 줘요
+    const AU = await import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth.js`);
+    const auth = AU.getAuth(app);
+    const user = auth.currentUser || await new Promise(res => { const un = AU.onAuthStateChanged(auth, u => { un(); res(u); }); });
+    this.uid = (user || (await AU.signInAnonymously(auth)).user).uid;
+    if (typeof OL !== 'undefined') OL.me = this.uid;
     D.onValue(D.ref(this.db, '.info/serverTimeOffset'), s => { this.offset = s.val() || 0; });
     this.ok = true; return true;
   },
